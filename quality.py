@@ -1,12 +1,7 @@
-#!/usr/bin/env python3
-"""Educational 8D, 5 Whys and conventional FMEA RPN checklist CLI.
-Flags missing information rather than declaring root causes or approving actions.
-Input: UTF-8 JSON object, see README for schema. No external services.
-"""
+"""Educational 8D completeness, 5 Whys evidence and conventional FMEA RPN checklist."""
 import argparse
 import json
 import sys
-import unittest
 
 STAGES = {
     "D1": ("team",), "D2": ("problem", "scope", "quantification"),
@@ -43,8 +38,25 @@ def audit_whys(items):
     for index, item in enumerate(items, 1):
         if not isinstance(item, dict):
             raise ValueError("why entries must be objects")
-        missing = [key for key in ("question", "answer", "evidence") if not nonempty(item.get(key))]
-        result.append({"step": index, "missing": missing})
+        missing = [key for key in ("question","answer","evidence") if not nonempty(item.get(key))]
+        status = item.get("status", "unverified")
+        if status not in ("unverified", "hypothesis", "verified", "rejected"):
+            raise ValueError("status must be unverified, hypothesis, verified, or rejected")
+        result.append({"step": index, "missing": missing, "declared_status": status,
+                       "review_needed": bool(missing) or status != "verified"})
+    return result
+
+
+def scores(data):
+    if not isinstance(data, dict):
+        raise ValueError("FMEA score must be an object")
+    result = {}
+    for key in ("severity","occurrence","detection"):
+        score = data.get(key)
+        if type(score) is not int or not 1 <= score <= 10:
+            raise ValueError(key + " must be an integer in 1..10")
+        result[key] = score
+    result["rpn"] = result["severity"]*result["occurrence"]*result["detection"]
     return result
 
 
@@ -55,40 +67,26 @@ def fmea(rows):
     for row in rows:
         if not isinstance(row, dict) or not nonempty(row.get("mode")):
             raise ValueError("each FMEA row needs a failure mode")
-        scores = []
-        for key in ("severity", "occurrence", "detection"):
-            score = row.get(key)
-            if type(score) is not int or not 1 <= score <= 10:
-                raise ValueError(key + " must be an integer in 1..10")
-            scores.append(score)
-        result.append({"mode": row["mode"], "severity": scores[0], "occurrence": scores[1],
-                       "detection": scores[2], "rpn": scores[0]*scores[1]*scores[2]})
+        before = scores(row)
+        entry = {"mode": row["mode"], **before}
+        if "after" in row:
+            after = scores(row["after"])
+            entry["after"] = after
+            entry["rpn_reduction"] = before["rpn"] - after["rpn"]
+            entry["review_needed"] = not nonempty(row.get("verification_evidence")) or after["severity"] != before["severity"]
+        result.append(entry)
     return sorted(result, key=lambda row: (-row["rpn"], -row["severity"], row["mode"]))
 
 
 def analyze(data):
     if not isinstance(data, dict):
         raise ValueError("input must be an object")
-    return {"8d_checklist": audit_8d(data.get("8d", {})),
+    checklist = audit_8d(data.get("8d", {}))
+    return {"8d_fields_present_count": sum(r["fields_present"] for r in checklist),
+            "8d_checklist": checklist,
             "why_evidence": audit_whys(data.get("whys", [])),
             "fmea_rpn": fmea(data.get("fmea", [])),
             "notice": "Presence is not proof. RPN is not Action Priority or risk acceptance."}
-
-
-class Tests(unittest.TestCase):
-    def test_missing_8d(self):
-        result = audit_8d({"D1":{"team":"Review team"}})
-        self.assertTrue(result[0]["fields_present"])
-        self.assertIn("problem", result[1]["missing"])
-
-    def test_evidence(self):
-        self.assertEqual(audit_whys([{"question":"Why?", "answer":"Unknown"}])[0]["missing"], ["evidence"])
-
-    def test_rpn(self):
-        row = fmea([{"mode":"Seal leak", "severity":8, "occurrence":3, "detection":4}])[0]
-        self.assertEqual(row["rpn"], 96)
-        with self.assertRaises(ValueError):
-            fmea([{"mode":"Seal leak", "severity":11, "occurrence":3, "detection":4}])
 
 
 def main():
@@ -97,7 +95,9 @@ def main():
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
     if args.self_test:
-        return 0 if unittest.TextTestRunner().run(unittest.defaultTestLoader.loadTestsFromTestCase(Tests)).wasSuccessful() else 1
+        import unittest
+        return int(not unittest.TextTestRunner(verbosity=2).run(
+            unittest.defaultTestLoader.loadTestsFromName("test_quality")).wasSuccessful())
     if not args.input:
         parser.error("provide JSON input or --self-test")
     try:

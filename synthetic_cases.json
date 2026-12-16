@@ -1,0 +1,7 @@
+{
+  "query": {"case_id": "Q-01", "event": "label mismatch", "version": "v2", "evidence": "Fictional inspection note"},
+  "cases": [
+    {"case_id": "S-01", "event": "label mismatch", "version": "v1", "evidence": "Fictional old-format sample"},
+    {"case_id": "S-02", "event": "label mismatch", "version": "v2", "evidence": "Fictional new-format sample"}
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "8d": {
+    "D1": {"team": "Fictional quality and process engineers"},
+    "D2": {"problem": "Joint leakage detected in a pilot inspection", "scope": "Pilot lot A", "quantification": "2 of 20 samples"},
+    "D3": {"containment": "Hold the fictional lot"}
+  },
+  "whys": [
+    {"question":"Why did the joint leak?", "answer":"Possible insufficient seating", "evidence":"Dimensional inspection planned", "status":"hypothesis"},
+    {"question":"Why might seating be insufficient?", "answer":"Possible fixture variation", "status":"unverified"}
+  ],
+  "fmea": [
+    {"mode":"Seal leak", "severity":8, "occurrence":3, "detection":4,
+     "after":{"severity":8,"occurrence":2,"detection":2}, "verification_evidence":""}
+  ]
+}

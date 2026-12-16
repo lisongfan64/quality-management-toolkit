@@ -1,44 +1,57 @@
 # Quality Management Toolkit
 
-Practical local-first quality engineering helpers for training, investigation documentation and reproducible checks.
+Local-first quality engineering education tools for documenting investigations and reviewing report completeness.
 
-**Status:** Initial educational prototype. Not a certification, safety assessment or production approval tool.
+**Current scope:** initial public educational prototype, v0.2 development. This is neither a certification tool nor a safety assessment or production-approval system.
 
-## Quick start
+## Try it
 
-Python 3.9+; no dependencies.
+Python 3.9+; standard library only. Download/clone and run:
 
-    python quality.py --self-test
+```bash
+python quality.py --self-test
+python quality.py example_case.json
+```
 
-Create case.json with a fictional quality case:
+The included fictional case has only D1 and D2 complete according to the checklist. Possible causes are explicitly labeled hypotheses. Its illustrative FMEA values produce an initial conventional RPN of 96 and a proposed RPN of 32. The missing validation evidence triggers a review flag. None of those numbers represent a real customer's product or risk assessment.
 
-    {
-      "8d": {"D1":{"team":"Quality and process engineers"},
-              "D2":{"problem":"Leak found at inspection","scope":"Pilot lot","quantification":"2 of 20 samples"}},
-      "whys": [{"question":"Why did the joint leak?","answer":"Possible insufficient seating","evidence":"Pending dimensional inspection"}],
-      "fmea": [{"mode":"Seal leak","severity":8,"occurrence":3,"detection":4}]
-    }
+## Input and output
 
-Run:
+The input JSON accepts three sections: `8d` for D1–D8 records, `whys` for a sequence of questions, answers, evidence and **declared** status, and `fmea` for failure modes, S/O/D and optional proposed scores and verification evidence. Review the complete example file for the schema.
 
-    python quality.py case.json
+- D1–D8: team, problem/scope, containment, occurrence and escape root cause, corrective action selection, implementation/effectiveness, preventive deployment, and closure.
+- 5 Whys: checks each evidence field and reports hypotheses or unresolved items as requiring review.
+- FMEA: calculates the conventional severity × occurrence × detection RPN; validates integer scores from 1–10 and displays before/after RPN. A severity change or absent verification evidence requires review.
 
-The resulting JSON shows missing D1–D8 fields, missing evidence entries in the why-chain, and conventional FMEA RPN (severity × occurrence × detection). In this fictional example the RPN is 96.
+## Repository map
 
-## Interpretation
+| File | Purpose |
+|---|---|
+| quality.py | JSON checklist and RPN CLI |
+| test_quality.py | Unit and fixture tests |
+| example_case.json | Fictional investigation for learning |
+| CONTRIBUTING.md | Contribution and maintenance process |
+| CHANGELOG.md | Version changes |
 
-- D1–D8 covers team, problem, containment, cause and escape cause, correction selection, implementation and effectiveness, prevention/horizontal deployment, and closure/lessons.
-- A filled evidence field is not verified evidence. Confirm root causes with appropriate investigation and testing. Five Whys may need fewer or more questions.
-- The RPN calculator uses 1–10 inputs. Equal RPNs may conceal different severity profiles. It does not calculate AIAG-VDA Action Priority or approve risk acceptance. Use the applicable standard and qualified personnel.
+## Limits
 
-## Roadmap
+Completeness is not proof, a declared verified status is not independently verified, and RPN is not AIAG-VDA Action Priority or risk acceptance. Confirm causal hypotheses with appropriate evidence and qualified personnel; use applicable standards and approved processes. Do not commit actual customer complaints, engineering drawings or other confidential information.
 
-- Add structured sample cases and JSON schema validation.
-- Export Markdown or CSV evidence checklists.
-- Extend training examples based on reviewer feedback.
+## Next steps
 
-Contributions using fictional or authorized nonconfidential cases are welcome. MIT license.
+Add report export, structured input schemas and training scenarios with explicit evidence. Refine review workflows based on reproducible issue reports.
 
 ## 中文简介
 
-针对质量工程学习与客诉分析的辅助工具：检查 8D 报告关键字段是否齐全，梳理 5Why 证据，计算传统 FMEA 风险优先数（RPN）。不能代替根因验证或风险批准。
+面向质量工程学习与客诉分析的本地工具：检查 8D 关键字段，标记 5Why 证据与假设，计算传统 FMEA RPN 及改善前后对照。不能替代根因验证、专业评审或风险批准。
+
+## Evidence-aware case triage (experimental)
+
+A separate deterministic matcher demonstrates how event/version provenance, explicit evidence and abstention can coexist in a local workflow. The matcher distinguishes a single candidate, a partial version match, no match, and a manual-review hold (ambiguity, conflict or an explicit safety hold). These are retrieval outcomes, **not causal diagnoses**.
+
+```bash
+python evidence_match.py synthetic_cases.json
+python -m unittest discover -v
+```
+
+The example contains only fabricated inspection records. This is new independent educational code; it does not contain or reproduce any employer's internal software, documents or benchmark results. A future direction is to add authorization-bound ingestion and a synthetic evaluation set with stable regression cases.
